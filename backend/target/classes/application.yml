@@ -1,0 +1,16 @@
+server:
+  port: 8080
+
+supabase:
+  url: ${SUPABASE_URL:}
+  anonKey: ${SUPABASE_ANON_KEY:}
+  serviceRoleKey: ${SUPABASE_SERVICE_ROLE:}
+
+spring:
+  jackson:
+    serialization:
+      INDENT_OUTPUT: true
+
+jwt:
+  secret: ${JWT_SECRET:change-me-in-dev}
+  expMinutes: ${JWT_EXP_MINUTES:60}
