@@ -1,6 +1,7 @@
 package com.example.auth;
 
 import io.github.cdimascio.dotenv.Dotenv;
+import io.github.cdimascio.dotenv.DotenvException;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -9,12 +10,17 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 @EnableConfigurationProperties({SupabaseProperties.class, com.example.auth.security.JwtProperties.class, com.example.finance.config.FinanceTablesProperties.class})
 public class Application {
   public static void main(String[] args) {
-    Dotenv dotenv = Dotenv.configure().ignoreIfMissing().load();
-    setPropIfMissing(dotenv, "SUPABASE_URL");
-    setPropIfMissing(dotenv, "SUPABASE_ANON_KEY");
-    setPropIfMissing(dotenv, "SUPABASE_SERVICE_ROLE");
-    setPropIfMissing(dotenv, "JWT_SECRET");
-    setPropIfMissing(dotenv, "JWT_EXP_MINUTES");
+    try {
+      Dotenv dotenv = Dotenv.configure().ignoreIfMalformed().ignoreIfMissing().load();
+      setPropIfMissing(dotenv, "SUPABASE_URL");
+      setPropIfMissing(dotenv, "SUPABASE_ANON_KEY");
+      setPropIfMissing(dotenv, "SUPABASE_SERVICE_ROLE");
+      setPropIfMissing(dotenv, "JWT_SECRET");
+      setPropIfMissing(dotenv, "JWT_EXP_MINUTES");
+      setPropIfMissing(dotenv, "FINANCE_TABLE_INCOME");
+      setPropIfMissing(dotenv, "FINANCE_TABLE_EXPENSES");
+      setPropIfMissing(dotenv, "FINANCE_TABLE_MICRO");
+    } catch (DotenvException ignored) {}
     SpringApplication.run(Application.class, args);
   }
 

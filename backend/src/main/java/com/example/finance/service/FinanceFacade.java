@@ -29,9 +29,10 @@ public class FinanceFacade {
   public FinanceFacade(SupabaseProperties props, FinanceTablesProperties tables) {
     boolean useSupabase = props != null && props.getUrl() != null && !props.getUrl().isBlank() && props.getServiceRoleKey() != null && !props.getServiceRoleKey().isBlank();
     if (useSupabase) {
-      this.incomeRepo = new SupabaseRepository<>(props, tables.getIncome(), Income.class);
-      this.expenseRepo = new SupabaseRepository<>(props, tables.getExpenses(), Expense.class);
-      this.microRepo = new SupabaseRepository<>(props, tables.getMicro(), MicroExpense.class);
+      String userCol = tables.getUserColumn();
+      this.incomeRepo = new SupabaseRepository<>(props, tables.getIncome(), userCol, Income.class);
+      this.expenseRepo = new SupabaseRepository<>(props, tables.getExpenses(), userCol, Expense.class);
+      this.microRepo = new SupabaseRepository<>(props, tables.getMicro(), userCol, MicroExpense.class);
     } else {
       this.incomeRepo = new InMemoryRepository<>();
       this.expenseRepo = new InMemoryRepository<>();

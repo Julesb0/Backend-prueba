@@ -20,3 +20,4 @@ finance:
     income: ${FINANCE_TABLE_INCOME:ingresos}
     expenses: ${FINANCE_TABLE_EXPENSES:gastos}
     micro: ${FINANCE_TABLE_MICRO:microgastos}
+    userColumn: ${FINANCE_TABLE_USER_COL:user_id}

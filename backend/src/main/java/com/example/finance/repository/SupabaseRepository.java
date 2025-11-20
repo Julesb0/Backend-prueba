@@ -22,12 +22,14 @@ public class SupabaseRepository<T extends Transaction> implements TransactionRep
   private final SupabaseProperties props;
   private final HttpClient httpClient = HttpClient.newHttpClient();
   private final String table;
+  private final String userColumn;
   private final Class<T> clazz;
   private final ObjectMapper mapper = new ObjectMapper();
 
-  public SupabaseRepository(SupabaseProperties props, String table, Class<T> clazz) {
+  public SupabaseRepository(SupabaseProperties props, String table, String userColumn, Class<T> clazz) {
     this.props = props;
     this.table = table;
+    this.userColumn = userColumn;
     this.clazz = clazz;
   }
 
@@ -38,8 +40,8 @@ public class SupabaseRepository<T extends Transaction> implements TransactionRep
       HttpRequest req = HttpRequest.newBuilder()
         .uri(URI.create(props.getUrl() + "/rest/v1/" + table))
         .header("Content-Type", "application/json")
-        .header("apikey", props.getAnonKey())
-        .header("Authorization", "Bearer " + props.getServiceRoleKey())
+        .header("apikey", apiKey())
+        .header("Authorization", "Bearer " + apiKey())
         .header("Prefer", "return=representation")
         .POST(HttpRequest.BodyPublishers.ofString(json))
         .build();
@@ -60,22 +62,22 @@ public class SupabaseRepository<T extends Transaction> implements TransactionRep
 
   @Override
   public List<T> listByUser(String userId) {
-    return query("user_id=eq." + encode(userId));
+    return query(userColumn + "=eq." + encode(userId));
   }
 
   @Override
   public List<T> listByUserAndMonth(String userId, int year, int month) {
     String from = String.format("%04d-%02d-01", year, month);
     String to = String.format("%04d-%02d-28", year, month);
-    return query("user_id=eq." + encode(userId) + "&date=gte." + from + "&date=lte." + to);
+    return query(userColumn + "=eq." + encode(userId) + "&date=gte." + from + "&date=lte." + to);
   }
 
   private List<T> query(String filter) {
     try {
       HttpRequest req = HttpRequest.newBuilder()
         .uri(URI.create(props.getUrl() + "/rest/v1/" + table + "?" + filter))
-        .header("apikey", props.getAnonKey())
-        .header("Authorization", "Bearer " + props.getServiceRoleKey())
+        .header("apikey", apiKey())
+        .header("Authorization", "Bearer " + apiKey())
         .build();
       HttpResponse<String> res = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
       if (res.statusCode() >= 200 && res.statusCode() < 300) {
@@ -100,9 +102,11 @@ public class SupabaseRepository<T extends Transaction> implements TransactionRep
     String date = t.getDate().format(DateTimeFormatter.ISO_DATE);
     StringBuilder sb = new StringBuilder();
     sb.append("{");
-    if (t.getId() != null) {
-      sb.append("\"id\":\"").append(t.getId()).append("\",");
+    if (t.getId() == null || t.getId().isEmpty()) {
+      String gen = java.util.UUID.randomUUID().toString();
+      t.setId(gen);
     }
+    sb.append("\"id\":\"").append(t.getId()).append("\",");
     sb.append("\"amount\":").append(t.getAmount()).append(",");
     sb.append("\"date\":\"").append(date).append("\",");
     sb.append("\"description\":\"").append(escape(t.getDescription())).append("\",");
@@ -122,6 +126,7 @@ public class SupabaseRepository<T extends Transaction> implements TransactionRep
 
   private String escape(String s) { return s == null ? "" : s.replace("\"","\\\""); }
   private String encode(String s) { return java.net.URLEncoder.encode(s, StandardCharsets.UTF_8); }
+  private String apiKey() { return (props.getServiceRoleKey() != null && !props.getServiceRoleKey().isBlank()) ? props.getServiceRoleKey() : props.getAnonKey(); }
 
   private T newInstance() {
     try { return clazz.getDeclaredConstructor().newInstance(); } catch (Exception e) { throw new RuntimeException(e); }
