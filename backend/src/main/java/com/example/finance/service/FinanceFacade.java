@@ -1,0 +1,128 @@
+package com.example.finance.service;
+
+import com.example.auth.SupabaseProperties;
+import com.example.finance.domain.Expense;
+import com.example.finance.domain.Income;
+import com.example.finance.domain.MicroExpense;
+import com.example.finance.domain.Recommendation;
+import com.example.finance.domain.Transaction;
+import com.example.finance.patterns.composite.TransactionGroup;
+import com.example.finance.patterns.composite.TransactionLeaf;
+import com.example.finance.patterns.observer.ExpenseNotifier;
+import com.example.finance.patterns.strategy.DailyLimitStrategy;
+import com.example.finance.patterns.strategy.FixedDailyLimit;
+import com.example.finance.repository.InMemoryRepository;
+import com.example.finance.repository.SupabaseRepository;
+import com.example.finance.repository.TransactionRepository;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.*;
+
+public class FinanceFacade {
+  private final TransactionRepository<Income> incomeRepo;
+  private final TransactionRepository<Expense> expenseRepo;
+  private final TransactionRepository<MicroExpense> microRepo;
+  private final ExpenseNotifier notifier = new ExpenseNotifier();
+  private final DailyLimitStrategy limitStrategy = new FixedDailyLimit(new BigDecimal("20"));
+
+  public FinanceFacade(SupabaseProperties props) {
+    boolean useSupabase = props != null && props.getUrl() != null && !props.getUrl().isBlank() && props.getServiceRoleKey() != null && !props.getServiceRoleKey().isBlank();
+    if (useSupabase) {
+      this.incomeRepo = new SupabaseRepository<>(props, "ingresos");
+      this.expenseRepo = new SupabaseRepository<>(props, "gastos");
+      this.microRepo = new SupabaseRepository<>(props, "microgastos");
+    } else {
+      this.incomeRepo = new InMemoryRepository<>();
+      this.expenseRepo = new InMemoryRepository<>();
+      this.microRepo = new InMemoryRepository<>();
+    }
+  }
+
+  public Income addIncome(String userId, BigDecimal amount, LocalDate date, String description) {
+    Income i = new Income();
+    i.setUserId(userId);
+    i.setAmount(amount);
+    i.setDate(date);
+    i.setDescription(description);
+    return incomeRepo.save(i);
+  }
+
+  public Expense addExpense(String userId, BigDecimal amount, String type, LocalDate date, String description, boolean recurring) {
+    Expense e = new Expense();
+    e.setUserId(userId);
+    e.setAmount(amount);
+    e.setType(type);
+    e.setDate(date);
+    e.setDescription(description);
+    e.setRecurring(recurring);
+    var saved = expenseRepo.save(e);
+    notifier.notifyAdded(userId, amount);
+    return saved;
+  }
+
+  public MicroExpense addMicroExpense(String userId, BigDecimal amount, LocalDate date, String description) {
+    MicroExpense m = new MicroExpense();
+    m.setUserId(userId);
+    m.setAmount(amount);
+    m.setDate(date);
+    m.setDescription(description);
+    m.setDailyLimit(limitStrategy.limitFor(userId).intValue());
+    return microRepo.save(m);
+  }
+
+  public Map<String, Object> dashboard(String userId, int year, int month) {
+    var incomes = incomeRepo.listByUserAndMonth(userId, year, month);
+    var expenses = expenseRepo.listByUserAndMonth(userId, year, month);
+    BigDecimal totalInc = incomes.stream().map(Income::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+    BigDecimal totalExp = expenses.stream().map(Expense::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+    BigDecimal balance = totalInc.subtract(totalExp);
+    BigDecimal ratio = totalInc.compareTo(BigDecimal.ZERO) > 0 ? totalExp.divide(totalInc, 2, java.math.RoundingMode.HALF_UP) : BigDecimal.ZERO;
+
+    List<Map<String, Object>> last6 = new ArrayList<>();
+    LocalDate now = LocalDate.of(year, month, 1);
+    for (int i = 5; i >= 0; i--) {
+      LocalDate d = now.minusMonths(i);
+      var incM = incomeRepo.listByUserAndMonth(userId, d.getYear(), d.getMonthValue()).stream().map(Income::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+      var expM = expenseRepo.listByUserAndMonth(userId, d.getYear(), d.getMonthValue()).stream().map(Expense::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+      Map<String, Object> row = new HashMap<>();
+      row.put("month", d.getMonthValue());
+      row.put("income", incM);
+      row.put("expense", expM);
+      last6.add(row);
+    }
+
+    List<Recommendation> recs = recommendations(userId, totalInc, totalExp);
+
+    Map<String, Object> out = new HashMap<>();
+    out.put("income", totalInc);
+    out.put("expense", totalExp);
+    out.put("balance", balance);
+    out.put("ratio", ratio);
+    out.put("series", last6);
+    out.put("recommendations", recs);
+    return out;
+  }
+
+  public List<Transaction> history(String userId) {
+    List<Transaction> all = new ArrayList<>();
+    all.addAll(incomeRepo.listByUser(userId));
+    all.addAll(expenseRepo.listByUser(userId));
+    all.addAll(microRepo.listByUser(userId));
+    return all;
+  }
+
+  private List<Recommendation> recommendations(String userId, BigDecimal totalInc, BigDecimal totalExp) {
+    List<Recommendation> recs = new ArrayList<>();
+    TransactionGroup g = new TransactionGroup().add(new TransactionLeaf(totalInc)).add(new TransactionLeaf(totalExp.negate()));
+    BigDecimal net = g.total();
+    Recommendation r = new Recommendation();
+    r.setId(UUID.randomUUID().toString());
+    r.setUserId(userId);
+    r.setType("balance");
+    r.setDescription("Balance neto " + net);
+    r.setPotentialSavings(totalExp.compareTo(BigDecimal.ZERO) > 0 ? totalExp.multiply(new BigDecimal("0.10")).toPlainString() : "0");
+    recs.add(new com.example.finance.patterns.decorator.PotentialSavingsDecorator(r).build());
+    return recs;
+  }
+}

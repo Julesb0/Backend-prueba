@@ -2,7 +2,6 @@ package com.example.auth.facade;
 
 import com.example.auth.datastruct.HistoryStack;
 import com.example.auth.datastruct.RequestQueue;
-import com.example.auth.datastruct.RoleHierarchyTree;
 import com.example.auth.datastruct.UserStoreSingleton;
 import com.example.auth.domain.AuthResponse;
 import com.example.auth.factory.JwtAuthServiceFactory;
@@ -18,7 +17,6 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 public class AuthFacade {
   private final RequestQueue queue = new RequestQueue();
   private final HistoryStack history = new HistoryStack();
-  private final RoleHierarchyTree roleTree = new RoleHierarchyTree();
 
   private final AuthService service;
   private final SupabaseAdminService admin;
@@ -31,9 +29,10 @@ public class AuthFacade {
       && supabaseProps.getAnonKey() != null && !supabaseProps.getAnonKey().isBlank();
 
     if (useSupabase) {
-      var supa = new SupabaseAuthService(supabaseProps);
-      this.admin = (supabaseProps.getServiceRoleKey() != null && !supabaseProps.getServiceRoleKey().isBlank())
-        ? new SupabaseAdminService(supabaseProps)
+      var sp = java.util.Objects.requireNonNull(supabaseProps);
+      var supa = new SupabaseAuthService(sp);
+      this.admin = (sp.getServiceRoleKey() != null && !sp.getServiceRoleKey().isBlank())
+        ? new SupabaseAdminService(sp)
         : null;
       this.service = new SupabaseAuthAdapter(supa, this.admin);
     } else {
