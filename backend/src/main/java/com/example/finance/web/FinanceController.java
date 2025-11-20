@@ -72,4 +72,14 @@ public class FinanceController {
     var res = facade.history(userEmail);
     return ResponseEntity.ok(res);
   }
+
+  @GetMapping("/nimai")
+  public ResponseEntity<java.util.List<String>> nimAi(@RequestHeader(value = "Authorization", required = false) String auth,
+                                                      @RequestParam String userEmail,
+                                                      @RequestParam int year,
+                                                      @RequestParam int month) {
+    guard.require(auth);
+    var res = facade.nimAi(userEmail, year, month);
+    return ResponseEntity.ok(res);
+  }
 }

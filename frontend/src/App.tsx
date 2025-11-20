@@ -7,16 +7,15 @@ export default function App() {
       <nav style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
         <Link to="/login">Login</Link>
         <Link to="/register">Registro</Link>
-        
         {isAuthed && <Link to="/welcome">Bienvenida</Link>}
         {isAuthed && <Link to="/dashboard">Dashboard</Link>}
         {isAuthed && <Link to="/ingreso">Ingreso</Link>}
         {isAuthed && <Link to="/gasto">Gasto</Link>}
         {isAuthed && <Link to="/microgasto">Microgasto</Link>}
         {isAuthed && <Link to="/historial">Historial</Link>}
+        {isAuthed && <Link to="/nimai">NimAi</Link>}
       </nav>
       <Outlet />
     </div>
   )
 }
-

@@ -40,3 +40,13 @@ export async function getTransactions(userEmail: string) {
   if (!res.ok) throw new Error(await res.text())
   return res.json()
 }
+
+export async function getNimAi(params: { userEmail: string; year: number; month: number }) {
+  const u = new URL(`${API_BASE}/api/finance/nimai`)
+  u.searchParams.set('userEmail', params.userEmail)
+  u.searchParams.set('year', String(params.year))
+  u.searchParams.set('month', String(params.month))
+  const res = await fetch(u.toString(), { headers: { ...authHeaders() } })
+  if (!res.ok) throw new Error(await res.text())
+  return res.json()
+}

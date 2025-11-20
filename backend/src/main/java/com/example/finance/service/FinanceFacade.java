@@ -125,6 +125,31 @@ public class FinanceFacade {
     return out;
   }
 
+  public java.util.List<String> nimAi(String userId, int year, int month) {
+    var incomes = incomeRepo.listByUserAndMonth(userId, year, month);
+    var expenses = expenseRepo.listByUserAndMonth(userId, year, month);
+    var micros = microRepo.listByUserAndMonth(userId, year, month);
+    java.math.BigDecimal inc = incomes.stream().map(Income::getAmount).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+    java.math.BigDecimal exp = expenses.stream().map(Expense::getAmount).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+    java.math.BigDecimal mic = micros.stream().map(MicroExpense::getAmount).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+    java.util.List<String> tips = new java.util.ArrayList<>();
+    if (inc.compareTo(java.math.BigDecimal.ZERO) > 0) {
+      java.math.BigDecimal ratio = exp.divide(inc, 2, java.math.RoundingMode.HALF_UP);
+      if (ratio.compareTo(new java.math.BigDecimal("0.7")) >= 0) tips.add("Gastos altos respecto a ingresos; considera recortar 10% en categorías mayores");
+      if (ratio.compareTo(new java.math.BigDecimal("0.4")) <= 0) tips.add("Buen control de gastos; evalúa aumentar ahorro");
+    }
+    if (mic.compareTo(new java.math.BigDecimal("50")) > 0) tips.add("Microgastos elevados; fija un límite diario más bajo");
+    java.math.BigDecimal balance = inc.subtract(exp);
+    if (balance.compareTo(new java.math.BigDecimal("100")) > 0) tips.add("Tienes balance positivo; podrías destinar parte a inversión básica");
+    java.util.Map<String, java.math.BigDecimal> byType = new java.util.HashMap<>();
+    for (var e : expenses) byType.merge(e.getType() == null ? "Otros" : e.getType(), e.getAmount(), java.math.BigDecimal::add);
+    if (!byType.isEmpty()) {
+      var top = byType.entrySet().stream().sorted(java.util.Map.Entry.<String, java.math.BigDecimal>comparingByValue().reversed()).findFirst();
+      top.ifPresent(t -> tips.add("Mayor gasto en " + t.getKey() + "; busca reducirlo"));
+    }
+    return tips;
+  }
+
   private List<Recommendation> recommendations(String userId, BigDecimal totalInc, BigDecimal totalExp) {
     List<Recommendation> recs = new ArrayList<>();
     TransactionGroup g = new TransactionGroup().add(new TransactionLeaf(totalInc)).add(new TransactionLeaf(totalExp.negate()));
