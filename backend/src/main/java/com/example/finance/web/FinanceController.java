@@ -4,6 +4,7 @@ import com.example.auth.SupabaseProperties;
 import com.example.auth.security.AuthGuard;
 import com.example.auth.security.JwtProperties;
 import com.example.finance.config.FinanceTablesProperties;
+import com.example.finance.config.AiProperties;
 import com.example.finance.domain.Expense;
 import com.example.finance.domain.Income;
 import com.example.finance.domain.MicroExpense;
@@ -23,8 +24,8 @@ public class FinanceController {
   private final FinanceFacade facade;
   private final AuthGuard guard;
 
-  public FinanceController(SupabaseProperties props, JwtProperties jwtProps, FinanceTablesProperties tables) {
-    this.facade = new FinanceFacade(props, tables);
+  public FinanceController(SupabaseProperties props, JwtProperties jwtProps, FinanceTablesProperties tables, AiProperties aiProps) {
+    this.facade = new FinanceFacade(props, tables, aiProps);
     this.guard = new AuthGuard(jwtProps, props);
   }
 
@@ -80,6 +81,16 @@ public class FinanceController {
                                                       @RequestParam int month) {
     guard.require(auth);
     var res = facade.nimAi(userEmail, year, month);
+    return ResponseEntity.ok(res);
+  }
+
+  @GetMapping("/nimai6")
+  public ResponseEntity<java.util.Map<String, Object>> nimAi6(@RequestHeader(value = "Authorization", required = false) String auth,
+                                                              @RequestParam String userEmail,
+                                                              @RequestParam int year,
+                                                              @RequestParam int month) {
+    guard.require(auth);
+    var res = facade.nimAi6(userEmail, year, month);
     return ResponseEntity.ok(res);
   }
 }

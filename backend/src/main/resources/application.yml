@@ -21,3 +21,10 @@ finance:
     expenses: ${FINANCE_TABLE_EXPENSES:gastos}
     micro: ${FINANCE_TABLE_MICRO:microgastos}
     userColumn: ${FINANCE_TABLE_USER_COL:user_id}
+
+ai:
+  apiUrl: ${AI_API_URL:}
+  apiKey: ${AI_API_KEY:}
+  model: ${AI_MODEL:}
+  referer: ${AI_REFERER:}
+  title: ${AI_TITLE:}

@@ -7,7 +7,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 
 @SpringBootApplication(scanBasePackages = {"com.example.auth", "com.example.finance"})
-@EnableConfigurationProperties({SupabaseProperties.class, com.example.auth.security.JwtProperties.class, com.example.finance.config.FinanceTablesProperties.class})
+@EnableConfigurationProperties({SupabaseProperties.class, com.example.auth.security.JwtProperties.class, com.example.finance.config.FinanceTablesProperties.class, com.example.finance.config.AiProperties.class})
 public class Application {
   public static void main(String[] args) {
     try {
@@ -20,6 +20,11 @@ public class Application {
       setPropIfMissing(dotenv, "FINANCE_TABLE_INCOME");
       setPropIfMissing(dotenv, "FINANCE_TABLE_EXPENSES");
       setPropIfMissing(dotenv, "FINANCE_TABLE_MICRO");
+      setPropIfMissing(dotenv, "AI_API_URL");
+      setPropIfMissing(dotenv, "AI_API_KEY");
+      setPropIfMissing(dotenv, "AI_MODEL");
+      setPropIfMissing(dotenv, "AI_REFERER");
+      setPropIfMissing(dotenv, "AI_TITLE");
     } catch (DotenvException ignored) {}
     SpringApplication.run(Application.class, args);
   }

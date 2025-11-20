@@ -23,6 +23,7 @@ C:\Users\qalej\Documents\Develop\patronesFinalV2\backend\src\main\java\com\examp
 C:\Users\qalej\Documents\Develop\patronesFinalV2\backend\src\main\java\com\example\auth\web\dto\AuthRequestLogin.java
 C:\Users\qalej\Documents\Develop\patronesFinalV2\backend\src\main\java\com\example\auth\web\dto\AuthRequestRegister.java
 C:\Users\qalej\Documents\Develop\patronesFinalV2\backend\src\main\java\com\example\auth\web\GlobalExceptionHandler.java
+C:\Users\qalej\Documents\Develop\patronesFinalV2\backend\src\main\java\com\example\finance\config\AiProperties.java
 C:\Users\qalej\Documents\Develop\patronesFinalV2\backend\src\main\java\com\example\finance\config\FinanceTablesProperties.java
 C:\Users\qalej\Documents\Develop\patronesFinalV2\backend\src\main\java\com\example\finance\domain\Expense.java
 C:\Users\qalej\Documents\Develop\patronesFinalV2\backend\src\main\java\com\example\finance\domain\Income.java
@@ -41,6 +42,7 @@ C:\Users\qalej\Documents\Develop\patronesFinalV2\backend\src\main\java\com\examp
 C:\Users\qalej\Documents\Develop\patronesFinalV2\backend\src\main\java\com\example\finance\repository\InMemoryRepository.java
 C:\Users\qalej\Documents\Develop\patronesFinalV2\backend\src\main\java\com\example\finance\repository\SupabaseRepository.java
 C:\Users\qalej\Documents\Develop\patronesFinalV2\backend\src\main\java\com\example\finance\repository\TransactionRepository.java
+C:\Users\qalej\Documents\Develop\patronesFinalV2\backend\src\main\java\com\example\finance\service\AiAdvisor.java
 C:\Users\qalej\Documents\Develop\patronesFinalV2\backend\src\main\java\com\example\finance\service\FinanceFacade.java
 C:\Users\qalej\Documents\Develop\patronesFinalV2\backend\src\main\java\com\example\finance\web\dto\ExpenseCreateDto.java
 C:\Users\qalej\Documents\Develop\patronesFinalV2\backend\src\main\java\com\example\finance\web\dto\IncomeCreateDto.java

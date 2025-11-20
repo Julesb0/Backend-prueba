@@ -2,6 +2,7 @@ package com.example.finance.service;
 
 import com.example.auth.SupabaseProperties;
 import com.example.finance.config.FinanceTablesProperties;
+import com.example.finance.config.AiProperties;
 import com.example.finance.domain.Expense;
 import com.example.finance.domain.Income;
 import com.example.finance.domain.MicroExpense;
@@ -25,8 +26,9 @@ public class FinanceFacade {
   private final TransactionRepository<MicroExpense> microRepo;
   private final ExpenseNotifier notifier = new ExpenseNotifier();
   private final DailyLimitStrategy limitStrategy = new FixedDailyLimit(new BigDecimal("20"));
+  private final AiAdvisor aiAdvisor;
 
-  public FinanceFacade(SupabaseProperties props, FinanceTablesProperties tables) {
+  public FinanceFacade(SupabaseProperties props, FinanceTablesProperties tables, AiProperties aiProps) {
     boolean useSupabase = props != null && props.getUrl() != null && !props.getUrl().isBlank() && props.getServiceRoleKey() != null && !props.getServiceRoleKey().isBlank();
     if (useSupabase) {
       String userCol = tables.getUserColumn();
@@ -38,6 +40,7 @@ public class FinanceFacade {
       this.expenseRepo = new InMemoryRepository<>();
       this.microRepo = new InMemoryRepository<>();
     }
+    this.aiAdvisor = new AiAdvisor(aiProps);
   }
 
   public Income addIncome(String userId, BigDecimal amount, LocalDate date, String description) {
@@ -148,6 +151,51 @@ public class FinanceFacade {
       top.ifPresent(t -> tips.add("Mayor gasto en " + t.getKey() + "; busca reducirlo"));
     }
     return tips;
+  }
+
+  public java.util.Map<String, Object> nimAi6(String userId, int year, int month) {
+    java.util.List<java.util.Map<String, Object>> months = new java.util.ArrayList<>();
+    java.util.Map<String, java.util.List<java.math.BigDecimal>> byCatSeries = new java.util.HashMap<>();
+    for (int i = 5; i >= 0; i--) {
+      java.time.LocalDate d = java.time.LocalDate.of(year, month, 1).minusMonths(i);
+      var incM = incomeRepo.listByUserAndMonth(userId, d.getYear(), d.getMonthValue()).stream().map(Income::getAmount).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+      var expList = expenseRepo.listByUserAndMonth(userId, d.getYear(), d.getMonthValue());
+      var expM = expList.stream().map(Expense::getAmount).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+      var micM = microRepo.listByUserAndMonth(userId, d.getYear(), d.getMonthValue()).stream().map(MicroExpense::getAmount).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+      java.util.Map<String, Object> row = new java.util.HashMap<>();
+      row.put("year", d.getYear()); row.put("month", d.getMonthValue());
+      row.put("income", incM); row.put("expense", expM); row.put("micro", micM);
+      months.add(row);
+      for (var e : expList) {
+        String k = e.getType() == null ? "Otros" : e.getType();
+        byCatSeries.computeIfAbsent(k, kk -> new java.util.ArrayList<>()).add(e.getAmount());
+      }
+      for (var k : byCatSeries.keySet()) {
+        var series = byCatSeries.get(k);
+        while (series.size() < months.size()) series.add(java.math.BigDecimal.ZERO);
+      }
+    }
+    java.util.List<java.util.Map<String, Object>> trends = new java.util.ArrayList<>();
+    for (var entry : byCatSeries.entrySet()) {
+      var s = entry.getValue();
+      java.math.BigDecimal prev = s.subList(0, Math.min(3, s.size())).stream().reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+      java.math.BigDecimal last = s.subList(Math.max(0, s.size()-3), s.size()).stream().reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+      String dir = last.compareTo(prev) > 0 ? "sube" : (last.compareTo(prev) < 0 ? "baja" : "igual");
+      java.util.Map<String, Object> t = new java.util.HashMap<>();
+      t.put("category", entry.getKey()); t.put("prev3", prev); t.put("last3", last); t.put("trend", dir);
+      trends.add(t);
+    }
+    var tips = nimAi(userId, year, month);
+    StringBuilder summary = new StringBuilder();
+    summary.append("Meses:");
+    for (var m : months) summary.append(m.get("year")).append("-").append(m.get("month")).append(" inc ").append(m.get("income")).append(" exp ").append(m.get("expense")).append("; ");
+    summary.append("Trends:");
+    for (var t : trends) summary.append(t.get("category")).append(" ").append(t.get("trend")).append("; ");
+    var ai = aiAdvisor.advise(summary.toString());
+    if (!ai.isEmpty()) tips.addAll(ai);
+    java.util.Map<String, Object> out = new java.util.HashMap<>();
+    out.put("months", months); out.put("trends", trends); out.put("tips", tips);
+    return out;
   }
 
   private List<Recommendation> recommendations(String userId, BigDecimal totalInc, BigDecimal totalExp) {

@@ -2,7 +2,6 @@ package com.example.finance.repository;
 
 import com.example.auth.SupabaseProperties;
 import com.example.finance.domain.Expense;
-import com.example.finance.domain.Income;
 import com.example.finance.domain.MicroExpense;
 import com.example.finance.domain.Transaction;
 import com.fasterxml.jackson.databind.JsonNode;
