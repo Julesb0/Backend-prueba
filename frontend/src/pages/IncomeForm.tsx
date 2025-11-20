@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { addIncome } from '../api/finance'
+import { addIncome, getTransactions } from '../api/finance'
 
 export default function IncomeForm() {
   const userEmail = localStorage.getItem('username') || ''
@@ -7,13 +7,16 @@ export default function IncomeForm() {
   const [date, setDate] = useState('')
   const [description, setDescription] = useState('')
   const [msg, setMsg] = useState<string | null>(null)
+  const [items, setItems] = useState<any[]>([])
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
     setMsg(null)
     try {
-      await addIncome({ amount: Number(amount), date, description, userEmail })
+      const saved = await addIncome({ amount: Number(amount), date, description, userEmail })
       setMsg('Ingreso registrado')
+      const list = await getTransactions(userEmail)
+      setItems(list)
     } catch (err: any) {
       setMsg(err.message)
     }
@@ -29,7 +32,11 @@ export default function IncomeForm() {
         <button type="submit">Agregar</button>
       </form>
       {msg && <p>{msg}</p>}
+      <ul>
+        {items.map((it, i) => (
+          <li key={i}>{String(it.date)} - {String(it.amount)} - {it.description} ({it.kind})</li>
+        ))}
+      </ul>
     </div>
   )
 }
-

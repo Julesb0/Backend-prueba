@@ -3,10 +3,10 @@ package com.example.finance.web;
 import com.example.auth.SupabaseProperties;
 import com.example.auth.security.AuthGuard;
 import com.example.auth.security.JwtProperties;
+import com.example.finance.config.FinanceTablesProperties;
 import com.example.finance.domain.Expense;
 import com.example.finance.domain.Income;
 import com.example.finance.domain.MicroExpense;
-import com.example.finance.domain.Transaction;
 import com.example.finance.service.FinanceFacade;
 import com.example.finance.web.dto.ExpenseCreateDto;
 import com.example.finance.web.dto.IncomeCreateDto;
@@ -23,8 +23,8 @@ public class FinanceController {
   private final FinanceFacade facade;
   private final AuthGuard guard;
 
-  public FinanceController(SupabaseProperties props, JwtProperties jwtProps) {
-    this.facade = new FinanceFacade(props);
+  public FinanceController(SupabaseProperties props, JwtProperties jwtProps, FinanceTablesProperties tables) {
+    this.facade = new FinanceFacade(props, tables);
     this.guard = new AuthGuard(jwtProps, props);
   }
 
@@ -66,8 +66,8 @@ public class FinanceController {
   }
 
   @GetMapping("/transactions")
-  public ResponseEntity<java.util.List<Transaction>> history(@RequestHeader(value = "Authorization", required = false) String auth,
-                                                             @RequestParam String userEmail) {
+  public ResponseEntity<java.util.List<com.example.finance.web.dto.TransactionView>> history(@RequestHeader(value = "Authorization", required = false) String auth,
+                                                                                             @RequestParam String userEmail) {
     guard.require(auth);
     var res = facade.history(userEmail);
     return ResponseEntity.ok(res);

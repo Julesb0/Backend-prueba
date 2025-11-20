@@ -16,10 +16,9 @@ export default function TransactionsPage() {
       {error && <p style={{ color: 'red' }}>{error}</p>}
       <ul>
         {items.map((t, i) => (
-          <li key={i}>{String(t.date)} - {String(t.amount)} - {t.description}</li>
+          <li key={i}>{String(t.date)} - {String(t.amount)} - {t.description} ({t.kind}{t.kind === 'gasto' && t.type ? ':' + t.type : ''}{t.recurring ? ', recurrente' : ''})</li>
         ))}
       </ul>
     </div>
   )
 }
-

@@ -14,3 +14,9 @@ spring:
 jwt:
   secret: ${JWT_SECRET:change-me-in-dev}
   expMinutes: ${JWT_EXP_MINUTES:60}
+
+finance:
+  tables:
+    income: ${FINANCE_TABLE_INCOME:ingresos}
+    expenses: ${FINANCE_TABLE_EXPENSES:gastos}
+    micro: ${FINANCE_TABLE_MICRO:microgastos}

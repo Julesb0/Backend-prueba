@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { addExpense } from '../api/finance'
+import { addExpense, getTransactions } from '../api/finance'
 
 export default function ExpenseForm() {
   const userEmail = localStorage.getItem('username') || ''
@@ -9,13 +9,16 @@ export default function ExpenseForm() {
   const [description, setDescription] = useState('')
   const [recurring, setRecurring] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
+  const [items, setItems] = useState<any[]>([])
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
     setMsg(null)
     try {
-      await addExpense({ amount: Number(amount), type, date, description, recurring, userEmail })
+      const saved = await addExpense({ amount: Number(amount), type, date, description, recurring, userEmail })
       setMsg('Gasto registrado')
+      const list = await getTransactions(userEmail)
+      setItems(list)
     } catch (err: any) {
       setMsg(err.message)
     }
@@ -38,7 +41,11 @@ export default function ExpenseForm() {
         <button type="submit">Agregar</button>
       </form>
       {msg && <p>{msg}</p>}
+      <ul>
+        {items.map((it, i) => (
+          <li key={i}>{String(it.date)} - {String(it.amount)} - {it.description} ({it.kind}:{it.type}{it.recurring ? ', recurrente' : ''})</li>
+        ))}
+      </ul>
     </div>
   )
 }
-

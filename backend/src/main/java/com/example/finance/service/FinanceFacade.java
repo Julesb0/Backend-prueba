@@ -1,11 +1,11 @@
 package com.example.finance.service;
 
 import com.example.auth.SupabaseProperties;
+import com.example.finance.config.FinanceTablesProperties;
 import com.example.finance.domain.Expense;
 import com.example.finance.domain.Income;
 import com.example.finance.domain.MicroExpense;
 import com.example.finance.domain.Recommendation;
-import com.example.finance.domain.Transaction;
 import com.example.finance.patterns.composite.TransactionGroup;
 import com.example.finance.patterns.composite.TransactionLeaf;
 import com.example.finance.patterns.observer.ExpenseNotifier;
@@ -26,12 +26,12 @@ public class FinanceFacade {
   private final ExpenseNotifier notifier = new ExpenseNotifier();
   private final DailyLimitStrategy limitStrategy = new FixedDailyLimit(new BigDecimal("20"));
 
-  public FinanceFacade(SupabaseProperties props) {
+  public FinanceFacade(SupabaseProperties props, FinanceTablesProperties tables) {
     boolean useSupabase = props != null && props.getUrl() != null && !props.getUrl().isBlank() && props.getServiceRoleKey() != null && !props.getServiceRoleKey().isBlank();
     if (useSupabase) {
-      this.incomeRepo = new SupabaseRepository<>(props, "ingresos");
-      this.expenseRepo = new SupabaseRepository<>(props, "gastos");
-      this.microRepo = new SupabaseRepository<>(props, "microgastos");
+      this.incomeRepo = new SupabaseRepository<>(props, tables.getIncome(), Income.class);
+      this.expenseRepo = new SupabaseRepository<>(props, tables.getExpenses(), Expense.class);
+      this.microRepo = new SupabaseRepository<>(props, tables.getMicro(), MicroExpense.class);
     } else {
       this.incomeRepo = new InMemoryRepository<>();
       this.expenseRepo = new InMemoryRepository<>();
@@ -104,12 +104,24 @@ public class FinanceFacade {
     return out;
   }
 
-  public List<Transaction> history(String userId) {
-    List<Transaction> all = new ArrayList<>();
-    all.addAll(incomeRepo.listByUser(userId));
-    all.addAll(expenseRepo.listByUser(userId));
-    all.addAll(microRepo.listByUser(userId));
-    return all;
+  public List<com.example.finance.web.dto.TransactionView> history(String userId) {
+    List<com.example.finance.web.dto.TransactionView> out = new ArrayList<>();
+    for (var i : incomeRepo.listByUser(userId)) {
+      var v = new com.example.finance.web.dto.TransactionView();
+      v.setId(i.getId()); v.setAmount(i.getAmount()); v.setDate(i.getDate()); v.setDescription(i.getDescription()); v.setUserId(i.getUserId()); v.setKind("ingreso");
+      out.add(v);
+    }
+    for (var e : expenseRepo.listByUser(userId)) {
+      var v = new com.example.finance.web.dto.TransactionView();
+      v.setId(e.getId()); v.setAmount(e.getAmount()); v.setDate(e.getDate()); v.setDescription(e.getDescription()); v.setUserId(e.getUserId()); v.setKind("gasto"); v.setType(e.getType()); v.setRecurring(e.isRecurring());
+      out.add(v);
+    }
+    for (var m : microRepo.listByUser(userId)) {
+      var v = new com.example.finance.web.dto.TransactionView();
+      v.setId(m.getId()); v.setAmount(m.getAmount()); v.setDate(m.getDate()); v.setDescription(m.getDescription()); v.setUserId(m.getUserId()); v.setKind("microgasto");
+      out.add(v);
+    }
+    return out;
   }
 
   private List<Recommendation> recommendations(String userId, BigDecimal totalInc, BigDecimal totalExp) {
