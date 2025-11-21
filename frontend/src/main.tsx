@@ -11,6 +11,7 @@ import ExpenseForm from './pages/ExpenseForm'
 import MicroExpensePage from './pages/MicroExpensePage'
 import TransactionsPage from './pages/TransactionsPage'
 import NimAi from './pages/NimAi'
+import Inicio from './pages/Inicio'
 
 function PrivateRoute({ children }: { children: JSX.Element }) {
   const token = localStorage.getItem('token')
@@ -22,7 +23,8 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<App />}>
-          <Route index element={<Navigate to="/login" replace />} />
+          <Route index element={<Navigate to="/inicio" replace />} />
+          <Route path="/inicio" element={<Inicio />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/welcome" element={<PrivateRoute><Welcome /></PrivateRoute>} />
