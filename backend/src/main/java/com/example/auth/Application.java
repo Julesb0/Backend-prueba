@@ -6,8 +6,8 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 
-@SpringBootApplication(scanBasePackages = {"com.example.auth", "com.example.finance"})
-@EnableConfigurationProperties({SupabaseProperties.class, com.example.auth.security.JwtProperties.class, com.example.finance.config.FinanceTablesProperties.class, com.example.finance.config.AiProperties.class})
+@SpringBootApplication(scanBasePackages = {"com.example.auth", "com.example.finance", "com.example.market", "com.example.networking"})
+@EnableConfigurationProperties({SupabaseProperties.class, com.example.auth.security.JwtProperties.class, com.example.finance.config.FinanceTablesProperties.class, com.example.finance.config.AiProperties.class, com.example.networking.config.NetworkingTablesProperties.class})
 public class Application {
   public static void main(String[] args) {
     try {
@@ -25,6 +25,7 @@ public class Application {
       setPropIfMissing(dotenv, "AI_MODEL");
       setPropIfMissing(dotenv, "AI_REFERER");
       setPropIfMissing(dotenv, "AI_TITLE");
+      setPropIfMissing(dotenv, "MELI_SITE");
     } catch (DotenvException ignored) {}
     SpringApplication.run(Application.class, args);
   }
